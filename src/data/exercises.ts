@@ -6,6 +6,7 @@ export interface Exercise {
   category: string;
   initialCode: string;
   expectedOutput?: string;
+  testInputs?: string[];
   hints: string[];
   solution: string;
   points: number;
@@ -216,6 +217,7 @@ export const exercises: Exercise[] = [
       "# Buat kalkulator sederhana\n# Minta user memasukkan dua angka\n# Tampilkan hasil operasi: +, -, *, /, //, %, **\n\n# Contoh output:\n# Angka pertama: 10\n# Angka kedua: 3\n# Penjumlahan: 10 + 3 = 13\n# dst...\n",
     expectedOutput:
       "Penjumlahan: 10 + 3 = 13\nPengurangan: 10 - 3 = 7\nPerkalian: 10 * 3 = 30\nPembagian: 10 / 3 = 3.333...\nPembagian bulat: 10 // 3 = 3\nModulus: 10 % 3 = 1\nPangkat: 10 ** 3 = 1000",
+    testInputs: ["10", "3"],
     hints: [
       "Gunakan input() untuk mengambil data dari user",
       "Konversi string ke number menggunakan float() atau int()",
@@ -237,6 +239,7 @@ export const exercises: Exercise[] = [
       "# Program biodata interaktif\n# Minta user memasukkan:\n# - Nama lengkap\n# - Umur\n# - Tinggi badan (cm)\n# - Berat badan (kg)\n# - Apakah mahasiswa (ya/tidak)\n\n# Tampilkan dalam format yang rapi dan hitung BMI\n",
     expectedOutput:
       "=== BIODATA LENGKAP ===\nNama: Ahmad Fauzi\nUmur: 20 tahun\nTinggi: 170 cm\nBerat: 65 kg\nStatus: Mahasiswa\nBMI: 22.49 (Normal)",
+    testInputs: ["Ahmad Fauzi", "20", "170", "65", "ya"],
     hints: [
       "Gunakan input() untuk setiap data yang diminta",
       "Konversi umur ke int(), tinggi dan berat ke float()",
@@ -260,6 +263,7 @@ export const exercises: Exercise[] = [
       '# Buat fungsi safe_input yang:\n# 1. Meminta input dari user\n# 2. Mencoba konversi ke int\n# 3. Handle error jika input bukan angka\n# 4. Berikan pesan error yang informatif\n# 5. Return None jika konversi gagal\n\ndef safe_input(prompt):\n    # Tulis kode di sini\n    pass\n\n# Test fungsi\nresult = safe_input("Masukkan angka: ")\nif result is not None:\n    print(f"Angka yang dimasukkan: {result}")\nelse:\n    print("Input tidak valid")',
     expectedOutput:
       "Masukkan angka: abc\nError: Input 'abc' bukan angka valid!\nInput tidak valid",
+    testInputs: ["abc"],
     hints: [
       "Gunakan try-except untuk handle ValueError",
       "int() akan raise ValueError jika input bukan angka",
@@ -281,6 +285,7 @@ export const exercises: Exercise[] = [
       '# Buat kalkulator aman yang handle:\n# 1. ValueError - input bukan angka\n# 2. ZeroDivisionError - pembagian dengan nol\n# 3. Invalid operator\n\ndef safe_calculator():\n    try:\n        # Ambil input\n        num1 = float(input("Angka pertama: "))\n        operator = input("Operator (+, -, *, /): ")\n        num2 = float(input("Angka kedua: "))\n        \n        # Tulis kode operasi di sini\n        \n    except:\n        # Handle berbagai jenis error\n        pass\n\nsafe_calculator()',
     expectedOutput:
       "Angka pertama: 10\nOperator (+, -, *, /): /\nAngka kedua: 0\nError: Tidak bisa membagi dengan nol!",
+    testInputs: ["10", "/", "0"],
     hints: [
       "Gunakan multiple except blocks untuk different error types",
       "Check operator validity sebelum operasi",

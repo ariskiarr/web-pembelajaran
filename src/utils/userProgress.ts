@@ -1,3 +1,5 @@
+import { exercises } from "@/data/exercises";
+
 export interface UserProgress {
   completedExercises: string[];
   scores: Record<string, number>; // exerciseId -> score
@@ -65,7 +67,7 @@ class UserProgressManager {
     code: string,
     output: string,
     success: boolean,
-    points: number
+    points: number,
   ): void {
     const progress = this.getProgress();
 
@@ -123,14 +125,17 @@ class UserProgressManager {
     percentage: number;
   } {
     const progress = this.getProgress();
-    const totalExercises = 10; // Update this based on actual number of exercises
+    const totalExercises = exercises.length;
+    const completedExercises = progress.completedExercises.length;
 
     return {
       totalExercises,
-      completedExercises: progress.completedExercises.length,
+      completedExercises,
       totalXP: progress.totalXP,
       level: progress.level,
-      percentage: (progress.completedExercises.length / totalExercises) * 100,
+      percentage: totalExercises
+        ? (completedExercises / totalExercises) * 100
+        : 0,
     };
   }
 

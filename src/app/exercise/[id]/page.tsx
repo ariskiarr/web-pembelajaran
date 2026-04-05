@@ -21,6 +21,9 @@ import {
   RotateCcw,
 } from "lucide-react";
 
+// Keep this in sync with the accessible list on /materials.
+const ACCESSIBLE_EXERCISES = ["1", "2", "11", "12"];
+
 export default function ExercisePage() {
   const params = useParams();
   const router = useRouter();
@@ -36,6 +39,7 @@ export default function ExercisePage() {
   const [hintIndex, setHintIndex] = useState(0);
   const [pyodide, setPyodide] = useState<PyodideInstance | null>(null);
   const [isLoadingPyodide, setIsLoadingPyodide] = useState(true);
+  const [pyodideError, setPyodideError] = useState<string | null>(null);
   const [exerciseStatus, setExerciseStatus] = useState({
     completed: false,
     attempts: 0,
@@ -45,6 +49,11 @@ export default function ExercisePage() {
   useEffect(() => {
     if (!exercise) {
       router.push("/");
+      return;
+    }
+
+    if (!ACCESSIBLE_EXERCISES.includes(exerciseId)) {
+      router.push("/materials");
       return;
     }
 
@@ -58,11 +67,17 @@ export default function ExercisePage() {
     const initPyodide = async () => {
       try {
         setIsLoadingPyodide(true);
+        setPyodideError(null);
         const pyodideInstance = await getPyodide();
         setPyodide(pyodideInstance);
         setIsLoadingPyodide(false);
       } catch (error) {
         console.error("Failed to load Pyodide:", error);
+        const message =
+          error instanceof Error
+            ? error.message
+            : "Failed to load Python environment";
+        setPyodideError(message);
         setIsLoadingPyodide(false);
       }
     };
@@ -71,19 +86,52 @@ export default function ExercisePage() {
   }, [exercise, exerciseId, router]);
 
   const runCode = async (userCode: string) => {
-    if (!pyodide || isRunning) return;
+    if (isRunning) return;
+    if (!pyodide) {
+      setOutput(
+        pyodideError
+          ? `Error: ${pyodideError}`
+          : "Error: Python environment is not ready yet.",
+      );
+      setHasError(true);
+      return;
+    }
 
     setIsRunning(true);
     setOutput("");
     setHasError(false);
 
+    const requiresInput = userCode.includes("input(");
+    const testInputs = exercise?.testInputs ?? [];
+    if (requiresInput && testInputs.length === 0) {
+      setOutput(
+        "Error: Program ini menggunakan input(), tapi versi web ini belum menyediakan input interaktif.\n\nSolusi cepat: hardcode nilai contoh (mis. angka1 = 10) atau gunakan exercise yang tidak memakai input().",
+      );
+      setHasError(true);
+      setIsRunning(false);
+      return;
+    }
+
     try {
       // Capture stdout
       await pyodide.runPython(`
 import sys
+import builtins
+import json
 from io import StringIO
 sys.stdout = StringIO()
 sys.stderr = StringIO()
+
+# Optional mocked input() for exercises that need it
+_inputs = iter(json.loads(${JSON.stringify(JSON.stringify(testInputs))}))
+
+def input(prompt=""):
+    try:
+        return next(_inputs)
+    except StopIteration:
+        raise EOFError("No more test input values provided")
+
+builtins.input = input
       `);
 
       // Run user code
@@ -102,7 +150,15 @@ sys.stderr = StringIO()
       }
 
       // Check if solution is correct (basic check)
-      const isCorrect = !stderr && stdout.trim().length > 0;
+      const normalize = (text: string) => text.replace(/\r\n/g, "\n").trimEnd();
+      const canCompareExpected =
+        !!exercise?.expectedOutput && !requiresInput && testInputs.length === 0;
+
+      const isCorrect = !stderr
+        ? canCompareExpected
+          ? normalize(stdout) === normalize(exercise?.expectedOutput ?? "")
+          : stdout.trim().length > 0
+        : false;
 
       // Save attempt
       if (exercise) {

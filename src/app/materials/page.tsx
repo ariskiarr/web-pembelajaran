@@ -88,7 +88,14 @@ export default function MaterialsPage() {
     // Load completed materials
     const stored = localStorage.getItem("completedMaterials");
     if (stored) {
-      setCompletedMaterials(JSON.parse(stored));
+      try {
+        const parsed = JSON.parse(stored);
+        if (Array.isArray(parsed)) {
+          setCompletedMaterials(Array.from(new Set(parsed)));
+        }
+      } catch {
+        // Ignore invalid storage state
+      }
     }
   }, []);
 

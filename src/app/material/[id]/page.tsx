@@ -21,6 +21,14 @@ import React from "react";
 import { materials, LearningMaterial } from "@/data/index";
 import { exercises } from "@/data/exercises";
 
+// Keep this in sync with the accessible list on /materials.
+const ACCESSIBLE_MATERIALS = [
+  "programming-history",
+  "python-intro",
+  "python-basics",
+  "variables-datatypes",
+];
+
 // Dynamically import Monaco Editor to avoid SSR issues
 const MonacoEditor = dynamic(() => import("@monaco-editor/react"), {
   ssr: false,
@@ -37,24 +45,43 @@ export default function MaterialPage() {
   const [material, setMaterial] = useState<LearningMaterial | null>(null);
   const [completedMaterials, setCompletedMaterials] = useState<string[]>([]);
   const [isSidebarOpen, setIsSidebarOpen] = useState(false);
+  const [isLoadingMaterial, setIsLoadingMaterial] = useState(true);
 
   useEffect(() => {
     if (params.id) {
+      setIsLoadingMaterial(true);
+
+      if (!ACCESSIBLE_MATERIALS.includes(params.id as string)) {
+        router.push("/materials");
+        return;
+      }
+
       const foundMaterial = materials.find((m) => m.id === params.id);
       setMaterial(foundMaterial || null);
 
       // Load completed materials from localStorage
       const stored = localStorage.getItem("completedMaterials");
       if (stored) {
-        setCompletedMaterials(JSON.parse(stored));
+        try {
+          const parsed = JSON.parse(stored);
+          if (Array.isArray(parsed)) {
+            setCompletedMaterials(Array.from(new Set(parsed)));
+          }
+        } catch {
+          // Ignore invalid storage state
+        }
       }
+
+      setIsLoadingMaterial(false);
     }
-  }, [params.id]);
+  }, [params.id, router]);
 
   const markAsCompleted = () => {
     if (!material) return;
 
-    const updated = [...completedMaterials, material.id];
+    const updated = completedMaterials.includes(material.id)
+      ? completedMaterials
+      : [...completedMaterials, material.id];
     setCompletedMaterials(updated);
     localStorage.setItem("completedMaterials", JSON.stringify(updated));
   };
@@ -69,6 +96,17 @@ export default function MaterialPage() {
         material.relatedExercises.includes(exercise.id),
       )
     : [];
+
+  if (isLoadingMaterial) {
+    return (
+      <div className="min-h-screen bg-gray-50 flex items-center justify-center">
+        <div className="text-center">
+          <div className="animate-spin rounded-full h-12 w-12 border-b-2 border-blue-600 mx-auto mb-4"></div>
+          <p className="text-gray-600">Loading material...</p>
+        </div>
+      </div>
+    );
+  }
 
   if (!material) {
     return (
